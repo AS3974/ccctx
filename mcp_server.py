@@ -146,6 +146,34 @@ def impact_of(name: str, depth: int = 3, repo: str | None = None) -> str:
         out += [f"- {x}" for x in by_hop[hop]]
     return "\n".join(out)
 
+@mcp.tool()
+def read_wiki(slug: str | None = None, repo: str | None = None) -> str:
+    """Read generated documentation about a whole module.
+
+    Use this for questions about what a module or package is for, rather
+    than about one function. Call with no slug to list available pages,
+    then call again with a slug to read one.
+
+    Args:
+        slug: page identifier, e.g. "flask/src/flask/json".
+        repo: restrict the listing to one repository.
+    """
+    import wiki as wiki_core
+
+    if not slug:
+        pages = wiki_core.list_pages(repo)
+        if not pages:
+            return "No wiki pages have been generated."
+        return "Available pages:\n" + "\n".join(
+            f"- {p['slug']}" + (" (stale)" if p["stale"] else "") for p in pages
+        )
+
+    page = wiki_core.show_page(slug)
+    if not page:
+        return f"No page named {slug!r}."
+    header = "[STALE — cited code has changed]\n\n" if page["stale"] else ""
+    return f"{header}# {page['slug']}\n\n{page['body']}"
+
 
 if __name__ == "__main__":
     mcp.run()

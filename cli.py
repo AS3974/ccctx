@@ -9,10 +9,13 @@ import search as search_core
 import hybrid as hybrid_core
 import incremental as inc_core
 import graph as graph_core
+import wiki as wiki_core
 
 app = typer.Typer(help="ccctx - code context server")
 repo_app = typer.Typer(help="Manage indexed repositories")
 app.add_typer(repo_app, name="repo")
+wiki_app = typer.Typer(help="Module wiki")
+app.add_typer(wiki_app, name="wiki")
 
 console = Console()
 
@@ -167,6 +170,53 @@ def impact_cmd(
         t.add_column(c)
     for r in rows:
         t.add_row(str(r["hops"]), r["name"], r["kind"], r["repo"], r["path"], str(r["line"]))
+    console.print(t)
+
+@wiki_app.command("build")
+def wiki_build(
+    repo: str = typer.Option(..., "--repo"),
+    stale_only: bool = typer.Option(False, "--stale-only"),
+):
+    """Generate wiki pages for modules with enough symbols."""
+    s = wiki_core.build_wiki(repo, stale_only)
+    console.print(f"[green]{s['built']} pages built[/green], {s['skipped_small']} modules too small")
+    n = wiki_core.embed_pages()
+    console.print(f"[green]{n} pages embedded[/green]")
+
+
+@wiki_app.command("list")
+def wiki_list(repo: str = typer.Option(None, "--repo")):
+    """List wiki pages."""
+    t = Table()
+    for c in ("SLUG", "STALE", "CITATIONS", "BUILT"):
+        t.add_column(c)
+    for p in wiki_core.list_pages(repo):
+        t.add_row(p["slug"], "yes" if p["stale"] else "-", str(p["citations"]),
+                  str(p["built"])[:19])
+    console.print(t)
+
+
+@wiki_app.command("show")
+def wiki_show(slug: str = typer.Argument(...)):
+    """Print a wiki page."""
+    p = wiki_core.show_page(slug)
+    if not p:
+        console.print("[yellow]no such page[/yellow]")
+        return
+    if p["stale"]:
+        console.print("[red]STALE — cited code has changed[/red]")
+    console.print(p["body"])
+
+
+@wiki_app.command("citations")
+def wiki_cites(slug: str = typer.Argument(...)):
+    """Show a page's citations and whether they still resolve."""
+    t = Table()
+    for c in ("RESOLVES", "NAME", "KIND", "PATH", "LINE"):
+        t.add_column(c)
+    for c in wiki_core.page_citations(slug):
+        t.add_row("yes" if c["resolves"] else "NO", c["name"] or "-",
+                  c["kind"] or "-", c["path"] or "-", str(c["line"] or "-"))
     console.print(t)
 
 if __name__ == "__main__":
