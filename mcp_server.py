@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 
 import graph as graph_core
 import hybrid as hybrid_core
+import memory as mem_core
 from db import connect
 
 mcp = MCPServer("ccctx")
@@ -56,7 +57,9 @@ def search_code(
             f"{h['repo']}/{h['path']}:{h['start']}-{h['end']}\n"
             f"```\n{h['code'][:SNIPPET_CHARS]}\n```"
         )
-    return "\n\n".join(out)
+    body = "\n\n".join(out)
+    mem_core.log_run("search_code", query, body, repo, len(hits))
+    return body
 
 
 @mcp.tool()
@@ -86,10 +89,14 @@ def get_symbol(name: str, repo: str | None = None) -> str:
     if not rows:
         return f"No symbol named {name!r} is indexed."
 
-    return "\n\n".join(
+    body = "\n\n".join(
         f"## {n} ({k})\n{rp}/{p}:{a}-{b}\n```\n{c}\n```"
         for n, k, p, a, b, c, rp in rows
     )
+    mem_core.log_run("get_symbol", name, body, repo, len(rows))
+    return body
+
+
 
 
 @mcp.tool()
@@ -113,7 +120,9 @@ def find_callers(name: str, repo: str | None = None) -> str:
         f"- {r['name']} ({r['kind']}) — {r['repo']}/{r['path']}:{r['start']}-{r['end']}"
         for r in rows
     ]
-    return "\n".join(lines)
+    body = "\n".join(lines)
+    mem_core.log_run("find_callers", name, body, repo, len(rows))
+    return body
 
 
 @mcp.tool()
@@ -144,7 +153,9 @@ def impact_of(name: str, depth: int = 3, repo: str | None = None) -> str:
     for hop in sorted(by_hop):
         out.append(f"\n{hop} hop ({len(by_hop[hop])}):")
         out += [f"- {x}" for x in by_hop[hop]]
-    return "\n".join(out)
+    body= "\n".join(out)
+    mem_core.log_run("impact_of", name, body, repo, len(rows))
+    return body
 
 @mcp.tool()
 def read_wiki(slug: str | None = None, repo: str | None = None) -> str:
@@ -172,7 +183,32 @@ def read_wiki(slug: str | None = None, repo: str | None = None) -> str:
     if not page:
         return f"No page named {slug!r}."
     header = "[STALE — cited code has changed]\n\n" if page["stale"] else ""
-    return f"{header}# {page['slug']}\n\n{page['body']}"
+    body = f"{header}# {page['slug']}\n\n{page['body']}"
+    mem_core.log_run("read_wiki", slug, body, repo, 1)
+    return body
+
+@mcp.tool()
+def recall(repo: str | None = None, query: str | None = None) -> str:
+    """Recall what has already been worked out about a codebase.
+
+    Call this at the start of a session, before searching, to find out what
+    previous sessions established. It returns durable facts distilled from
+    earlier tool calls, so you do not re-derive the same conclusions.
+
+    Args:
+        repo: which repository to recall. Omit for all.
+        query: narrow to facts relevant to a topic. Omit for the most
+               confident facts overall.
+    """
+    data = mem_core.recall(repo, query)
+    if not data["facts"]:
+        return "Nothing has been recorded about this codebase yet."
+    lines = ["Known facts:"]
+    lines += [f"- [{f['confidence']:.2f}] {f['subject']}: {f['fact']}"
+              for f in data["facts"]]
+    body= "\n".join(lines)
+    mem_core.log_run("recall", query, body, repo, len(data["facts"]))
+    return body
 
 
 if __name__ == "__main__":

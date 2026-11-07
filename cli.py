@@ -10,12 +10,15 @@ import hybrid as hybrid_core
 import incremental as inc_core
 import graph as graph_core
 import wiki as wiki_core
+import memory as mem_core
 
 app = typer.Typer(help="ccctx - code context server")
 repo_app = typer.Typer(help="Manage indexed repositories")
 app.add_typer(repo_app, name="repo")
 wiki_app = typer.Typer(help="Module wiki")
 app.add_typer(wiki_app, name="wiki")
+mem_app = typer.Typer(help="Memory")
+app.add_typer(mem_app, name="memory")
 
 console = Console()
 
@@ -217,6 +220,36 @@ def wiki_cites(slug: str = typer.Argument(...)):
     for c in wiki_core.page_citations(slug):
         t.add_row("yes" if c["resolves"] else "NO", c["name"] or "-",
                   c["kind"] or "-", c["path"] or "-", str(c["line"] or "-"))
+    console.print(t)
+
+@mem_app.command("list")
+def mem_list(repo: str = typer.Option(None, "--repo"), limit: int = 20):
+    """Recent tool calls."""
+    t = Table()
+    for c in ("ID", "TOOL", "QUESTION", "N", "DONE"):
+        t.add_column(c)
+    for r in mem_core.list_runs(repo, limit):
+        t.add_row(str(r["id"]), r["tool"], (r["question"] or "")[:50],
+                  str(r["n"] or "-"), "yes" if r["done"] else "-")
+    console.print(t)
+
+
+@mem_app.command("consolidate")
+def mem_consolidate(repo: str = typer.Option(..., "--repo")):
+    """Distil runs into facts."""
+    s = mem_core.consolidate(repo)
+    console.print(f"[green]{s['runs']} runs -> {s['new']} new, {s['merged']} merged[/green]")
+
+
+@mem_app.command("facts")
+def mem_facts(repo: str = typer.Option(None, "--repo"), limit: int = 50):
+    """Stored facts."""
+    t = Table()
+    for c in ("CONF", "SUBJECT", "FACT", "RUNS"):
+        t.add_column(c)
+    for f in mem_core.list_facts(repo, limit):
+        t.add_row(f"{f['confidence']:.2f}", f["subject"], f["fact"][:70],
+                  str(len(f["runs"])))
     console.print(t)
 
 if __name__ == "__main__":
