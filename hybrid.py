@@ -100,7 +100,7 @@ def _hydrate(conn, ids: list[int]) -> dict[int, dict]:
 
 
 def search(query: str, limit: int = 10, repo: str | None = None,
-           mode: str = "hybrid", rerank: bool = True) -> list[dict]:
+           mode: str = "hybrid", rerank: bool = False, use_feedback: bool = True) -> list[dict]:
     with connect() as conn:
         lists = []
         if mode in ("vector", "hybrid"):
@@ -122,15 +122,26 @@ def search(query: str, limit: int = 10, repo: str | None = None,
             scores[sid] += NAME_BOOST
         if item["kind"] == "wiki":
             scores[sid] += WIKI_BOOST
+        if use_feedback:
+            from feedback import boost_factors
+            for sid, factor in boost_factors(list(scores.keys())).items():
+                scores[sid] *= factor
 
-    pool = limit * 5 if rerank else limit
+    MAX_WIKI = 2
+    pool = limit * 5 if rerank else limit * 3
     ordered = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[:pool]
-    out = []
+
+    out, n_wiki = [], 0
     for sid, score in ordered:
         item = dict(items[sid])
+        if item["kind"] == "wiki":
+            if n_wiki >= MAX_WIKI:
+                continue
+            n_wiki += 1
         item["score"] = round(score, 4)
         out.append(item)
-
+        if not rerank and len(out) >= limit:
+            break
     if rerank:
         from reranker import rerank as rerank_hits
         reranked = rerank_hits(query, out, len(out))

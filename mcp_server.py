@@ -19,6 +19,11 @@ mcp = MCPServer("ccctx")
 
 SNIPPET_CHARS = 600
 
+import feedback as fb_core
+
+# symbol ids most recently returned by search_code, keyed by symbol name
+_LAST_RESULTS: dict[str, list[int]] = {}
+_LAST_QUERY: str | None = None
 
 @mcp.tool()
 def search_code(
@@ -59,6 +64,12 @@ def search_code(
         )
     body = "\n\n".join(out)
     mem_core.log_run("search_code", query, body, repo, len(hits))
+    global _LAST_QUERY
+    _LAST_QUERY = query
+    _LAST_RESULTS.clear()
+    for h in hits:
+        if h.get("name") and h.get("id", 0) > 0:
+            _LAST_RESULTS.setdefault(h["name"], []).append(h["id"])
     return body
 
 
@@ -88,6 +99,10 @@ def get_symbol(name: str, repo: str | None = None) -> str:
 
     if not rows:
         return f"No symbol named {name!r} is indexed."
+    
+    # opening a symbol that search_code just offered is a usage signal
+    for sid in _LAST_RESULTS.get(name, []):
+        fb_core.mark_used(symbol_id=sid, query=_LAST_QUERY)
 
     body = "\n\n".join(
         f"## {n} ({k})\n{rp}/{p}:{a}-{b}\n```\n{c}\n```"

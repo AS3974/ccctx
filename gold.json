@@ -1,0 +1,24 @@
+{
+  "questions": [
+    {"question": "how are incoming requests routed to handlers", "expect_path": "src/flask/app.py", "repo": "flask"},
+    {"question": "where is the full request dispatch cycle handled", "expect_path": "src/flask/app.py", "repo": "flask"},
+    {"question": "how does flask build urls for endpoints", "expect_path": "src/flask/helpers.py", "repo": "flask"},
+    {"question": "url_for", "expect_path": "src/flask/helpers.py", "repo": "flask"},
+    {"question": "how is json serialised in responses", "expect_path": "src/flask/json/provider.py", "repo": "flask"},
+    {"question": "jsonify", "expect_path": "src/flask/json/__init__.py", "repo": "flask"},
+    {"question": "what does the json module do", "expect_path": "json", "repo": "flask"},
+    {"question": "how are blueprints registered on an application", "expect_path": "src/flask/sansio/blueprints.py", "repo": "flask"},
+    {"question": "where is the application context pushed and popped", "expect_path": "src/flask/ctx.py", "repo": "flask"},
+    {"question": "how does flask handle configuration from files", "expect_path": "src/flask/config.py", "repo": "flask"},
+    {"question": "where are session cookies read and written", "expect_path": "src/flask/sessions.py", "repo": "flask"},
+    {"question": "how are static files served", "expect_path": "src/flask/helpers.py", "repo": "flask"},
+    {"question": "how does the cli discover the application", "expect_path": "src/flask/cli.py", "repo": "flask"},
+    {"question": "how are requests served over http", "expect_path": "gin.go", "repo": "gin"},
+    {"question": "how does middleware get chained together", "expect_path": "gin.go", "repo": "gin"},
+    {"question": "where are routes registered for http methods", "expect_path": "routergroup.go", "repo": "gin"},
+    {"question": "how is request data bound to a struct", "expect_path": "binding", "repo": "gin"},
+    {"question": "how are responses rendered as json", "expect_path": "render", "repo": "gin"},
+    {"question": "where does the router match a path to a handler", "expect_path": "tree.go", "repo": "gin"},
+    {"question": "how are errors collected during a request", "expect_path": "errors.go", "repo": "gin"}
+  ]
+}

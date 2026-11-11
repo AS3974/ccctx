@@ -11,6 +11,8 @@ import incremental as inc_core
 import graph as graph_core
 import wiki as wiki_core
 import memory as mem_core
+import evaluate as eval_core
+import feedback as fb_core
 
 app = typer.Typer(help="ccctx - code context server")
 repo_app = typer.Typer(help="Manage indexed repositories")
@@ -250,6 +252,36 @@ def mem_facts(repo: str = typer.Option(None, "--repo"), limit: int = 50):
     for f in mem_core.list_facts(repo, limit):
         t.add_row(f"{f['confidence']:.2f}", f["subject"], f["fact"][:70],
                   str(len(f["runs"])))
+    console.print(t)
+
+@app.command("eval")
+def eval_cmd(
+    gold: str = typer.Option("gold.json", "--gold"),
+    with_feedback: bool = typer.Option(False, "--with-feedback"),
+    rerank: bool = typer.Option(False, "--rerank"),
+    mode: str = typer.Option("hybrid", "--mode"),
+    show_misses: bool = typer.Option(False, "--misses"),
+):
+    """Measure recall@10 against a gold set."""
+    r = eval_core.evaluate(gold, use_feedback=with_feedback, rerank=rerank, mode=mode)
+    console.print(f"Questions: {r['questions']}")
+    console.print(f"recall@10: {r['recall@10']} ({r['hits']}/{r['questions']})")
+    if show_misses:
+        for m in r["misses"]:
+            console.print(f"\n[yellow]{m['question']}[/yellow]")
+            console.print(f"  expected: {m['expected']}")
+            console.print(f"  got: {m['got']}")
+
+
+@app.command("feedback")
+def feedback_cmd(repo: str = typer.Option(None, "--repo")):
+    """Show recorded feedback with decayed weights."""
+    t = Table()
+    for c in ("NAME", "PATH", "QUERY", "WEIGHT"):
+        t.add_column(c)
+    for f in fb_core.list_feedback(repo):
+        t.add_row(f["name"] or "-", f["path"] or "-", (f["query"] or "")[:40],
+                  str(f["weight"]))
     console.print(t)
 
 if __name__ == "__main__":
