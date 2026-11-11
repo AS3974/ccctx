@@ -1,12 +1,12 @@
 # ccctx
 
-A local code-context server: indexes codebases, serves them to AI coding agents over MCP, and gets better with use. Everything runs on your machine — no API keys, no code leaving the box.
+A local code-context server: indexes codebases, serves them to AI coding agents over MCP, and gets better with use.
 
 Built from [Coding Challenge #139](https://codingchallenges.substack.com/p/coding-challenge-139-code-context).
 
 ## What it does
 
-AI coding assistants start every session knowing nothing. They grep around, work out how the project fits together, then forget it all. `ccctx` is the missing layer: a persistent, searchable index that any MCP client can query.
+AI coding assistants start every session knowing nothing. `ccctx` is the missing layer: a persistent, searchable index that any MCP client can query.
 
 ```
 repos → AST chunks → embeddings → hybrid search ─┬→ MCP tools (Claude, Cursor)
@@ -30,8 +30,6 @@ repos → AST chunks → embeddings → hybrid search ─┬→ MCP tools (Claud
 ## Stack
 
 Python · PostgreSQL + pgvector · Tree-sitter · nomic-embed-text · Ollama · MCP
-
-Deviates from the challenge's Oracle 26ai in favour of Postgres: ~1GB RAM instead of ~8GB, and the hybrid fusion and graph queries are written rather than configured.
 
 ## MCP tools
 
